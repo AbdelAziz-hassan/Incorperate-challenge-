@@ -19,37 +19,16 @@ This project solves the need to unify multiple external news APIs under a single
 
 ## 🧠 Architecture Summary
 
-+---------------------------+
-| Data Sources (APIs) |
-| - NewsAPI |
-| - The Guardian API |
-| - New York Times API |
-+--------------+------------+
-|
-v
-+----------------------+
-| Provider Layer |
-| (Contracts + Mappers)|
-+----------------------+
-|
-v
-+----------------------+
-| Sync & Upsert Layer |
-| (Transforms & Stores)|
-+----------------------+
-|
-v
-+----------------------+
-| Local Database |
-+----------------------+
-|
-v
-+----------------------+
-| REST API Layer |
-| - /api/articles |
-| - /api/user-preferences |
-+----------------------+
+```mermaid
+flowchart TD
+  APIs[Data Sources (APIs)\n- NewsAPI\n- The Guardian API\n- New York Times API]
+  Provider[Provider Layer\n(Contracts + Mappers)]
+  Sync[Sync & Upsert Layer\n(Transforms & Stores)]
+  DB[Local Database]
+  API[REST API Layer\n- /api/articles\n- /api/user-preferences]
 
+  APIs --> Provider --> Sync --> DB --> API
+```
 
 ---
 
@@ -103,7 +82,7 @@ To allow easy addition of future sources without changing the system core. You o
 #### **Query Parameters**
 | Param          | Description                      | Example                    |
 |----------------|----------------------------------|----------------------------|
-| q              | Search keyword                   | q=technology              |
+| query          | Search keyword                   | query=technology          |
 | date_from      | Start publish date               | date_from=2025-01-01      |
 | date_to        | End publish date                 | date_to=2025-01-31        |
 | data_source_ids| Filter by data source IDs        | data_source_ids[]=1       |
@@ -116,15 +95,24 @@ To allow easy addition of future sources without changing the system core. You o
 | sort           | Sort field (asc/desc)            | sort=-published_at        |
 
 #### **Example Call**
-GET /api/articles?q=ai&per_page=20
+```
+GET /api/articles?q=ai&sources[]=newsapi&per_page=20
+```
 
 ---
 
 ### **2. User Preferences**
 Allows users to personalize their feed filters.
 
+#### **Get Preferences**
+```
+GET /api/user-preferences/{userId}
+```
+
 #### **Update Preferences**
+```
 PUT /api/user-preferences/{userId}
+```
 
 **Payload Example:**
 ```json
@@ -132,39 +120,71 @@ PUT /api/user-preferences/{userId}
   "selected_data_source_ids": [1,2],
   "selected_authors": ["Jane Doe"],
   "selected_categories": ["Technology"],
+  "date_from": "2025-01-01",
+  "date_to": "2025-12-31"
 }
 ```
-Sync Mechanism
 
-Articles are fetched using php artisan news:sync
+---
 
-Data from external APIs is normalized and stored locally
+## 🔄 Sync Mechanism
 
-Uses upsert to avoid duplication
--------------
+- Articles are fetched using `php artisan news:sync`
+- Data from external APIs is normalized and stored locally
+- Uses upsert to avoid duplication
 
-**.env need:**
+---
+
+## 🚀 Setup & Installation
+
+```bash
+git clone <repo-url>
+cd laravel-news-aggregator
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+### Configure `.env`
+```dotenv
+DB_CONNECTION=mysql
+DB_DATABASE=news_aggregator
+DB_USERNAME=root
+DB_PASSWORD=
+
 NEWSAPI_KEY=your_api_key_here
 GUARDIAN_KEY=your_key_here
 NYTIMES_KEY=your_key_here
+```
 
-**Commands**
+```bash
 php artisan migrate
 php artisan db:seed --class=DataSourceSeeder
 php artisan serve
-php artisan news:sync
+php artisan news:sync  # fetch live data
+```
+
+---
+
+## ➕ Extending the System
+
+To add a new news source:
+1. Create a `Client` implementing `NewsClient`
+2. Create a `Mapper` implementing `NewsMapper`
+3. Create a `Provider` implementing `NewsProvider`
+4. Register it in `ProviderFactoryRegister`
+
 
 ## How to extend to another data source:
-To add a new news source:
+```Checklist after adding a provider
+- [ ] Implemented Client, Mapper, Provider classes under app/Domains/News/Providers/YourSource
+- [ ] Added provider to ProviderFactoryRegister
+- [ ] Added data source entry in DataSourceSeeder (if needed) and migrated DB
+- [ ] Added API key / config to .env and config/services.php if required
+- [ ] Run composer dump-autoload and clear caches
 
-Create a Client implementing NewsClient
-
-Create a Mapper implementing NewsMapper
-
-Create a Provider implementing NewsProvider
-
-Register it in ProviderFactoryRegister
-
+Commands (Windows PowerShell):
+```
 
 
 ## 🐳 Running with Docker
