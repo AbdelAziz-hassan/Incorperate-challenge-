@@ -21,11 +21,11 @@ This project solves the need to unify multiple external news APIs under a single
 
 ```mermaid
 flowchart TD
-  APIs[Data Sources (APIs)\n- NewsAPI\n- The Guardian API\n- New York Times API]
-  Provider[Provider Layer\n(Contracts + Mappers)]
-  Sync[Sync & Upsert Layer\n(Transforms & Stores)]
-  DB[Local Database]
-  API[REST API Layer\n- /api/articles\n- /api/user-preferences]
+  APIs["Data Sources (APIs)<br/>• NewsAPI<br/>• The Guardian API<br/>• New York Times API"]
+  Provider["Provider Layer<br/>(Contracts + Mappers)"]
+  Sync["Sync & Upsert Layer<br/>(Transforms & Stores)"]
+  DB["Local Database"]
+  API["REST API Layer<br/>• /api/articles<br/>• /api/user-preferences"]
 
   APIs --> Provider --> Sync --> DB --> API
 ```
